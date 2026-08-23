@@ -128,7 +128,7 @@
                 <h1 class="text-xl font-bold text-gray-800 flex items-center gap-2">
                     🎓 在學證明書批次產生系統 <span class="text-xs bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded">外接專案版</span>
                 </h1>
-                <p class="text-xs text-gray-500">支援 Excel 照片名冊自動擷取 · 跨帳號試算表同步 · A4 雙併 A5</p>
+                <p class="text-xs text-gray-500">支援 Excel 照片名冊自動擷取 · 自動建立標題列 · A4 雙併 A5</p>
             </div>
             <div class="flex items-center gap-3">
                 <button id="syncBtn" onclick="fetchCloudData()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg shadow flex items-center gap-1.5 transition text-sm">
@@ -155,7 +155,7 @@
             
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 <div>
-                    <label class="block text-slate-300 mb-1">1. 學生名冊試算表網址/ID (寫入 A2:E)</label>
+                    <label class="block text-slate-300 mb-1">1. 學生名冊試算表網址/ID (自動寫入標題列與 A2:E)</label>
                     <input type="text" id="cfgSheetId" autocomplete="off" placeholder="試算表 ID 或 完整網址" 
                            class="w-full bg-slate-700 border border-slate-600 rounded px-2.5 py-1.5 text-white font-mono placeholder-slate-400 focus:ring-1 focus:ring-blue-400">
                 </div>
@@ -179,7 +179,7 @@
                     <h2 class="font-bold text-blue-900 text-sm flex items-center gap-1.5">
                         📊 Excel 學生照片與名冊自動擷取匯入
                     </h2>
-                    <p class="text-xs text-blue-700">自動提取 Excel 儲存格相片以 B 欄命名為「姓名.jpg」，並將 B2:F 名冊寫入 Google 試算表 A2:E</p>
+                    <p class="text-xs text-blue-700">自動提取 Excel 儲存格相片命名為「姓名.jpg」，自動補齊標題列並將 B2:F 名冊寫入 Google 試算表 A2:E</p>
                 </div>
             </div>
 
@@ -540,7 +540,6 @@
                     const meta = studentMetaList[i];
                     let imgBlob = rowToImageBlobMap[meta.rowIdx];
 
-                    // 備用匹配：按自然順序
                     if (!imgBlob && mediaPaths[i]) {
                         imgBlob = await mediaFiles[mediaPaths[i]].async('blob');
                     }
@@ -586,7 +585,7 @@
             document.body.removeChild(a);
         }
 
-        // 一鍵寫入雲端試算表 (A2:E) 並上傳學生照片至 Drive
+        // 一鍵寫入雲端試算表 (包含標題列與 A2:E) 並上傳學生照片至 Drive
         async function uploadExcelDataToCloud() {
             if (parsedRosterRows.length === 0 && parsedExtractedStudents.length === 0) {
                 alert("請先上傳並解析 Excel 檔案！");
@@ -605,7 +604,7 @@
 
             cloudUploadBtn.disabled = true;
             statusBox.classList.remove('hidden');
-            statusText.innerText = "⏳ 正在傳輸名冊 (A2:E) 與照片至 Google 雲端...";
+            statusText.innerText = "⏳ 正在自動產生標題列、傳輸名冊 (A2:E) 與照片至 Google 雲端...";
             progressBar.style.width = '30%';
             progressText.innerText = '30%';
 
@@ -633,9 +632,9 @@
                 if (result.status === 'success') {
                     progressBar.style.width = '100%';
                     progressText.innerText = '100%';
-                    statusText.innerText = `🎉 成功！名冊已寫入試算表 (${result.rosterCount} 筆)，照片已上傳 (${result.photoCount} 張)！`;
+                    statusText.innerText = `🎉 成功！已建立標題列，名冊已寫入 (${result.rosterCount} 筆)，照片已上傳 (${result.photoCount} 張)！`;
 
-                    alert(`🎉 雲端同步完成！\n已成功將 ${result.rosterCount} 筆學生名冊寫入試算表 A2:E，並上傳 ${result.photoCount} 張學生相片至雲端資料夾！`);
+                    alert(`🎉 雲端同步完成！\n1. 已自動填上試算表標題列 (姓名、身分證字號、生日(西元)、班級、座號)\n2. 已成功寫入 ${result.rosterCount} 筆學生名冊至 A2:E\n3. 已成功上傳 ${result.photoCount} 張學生相片至雲端資料夾！`);
 
                     // 自動觸發重新抓取最新資料
                     fetchCloudData();
