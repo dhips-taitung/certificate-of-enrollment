@@ -144,7 +144,7 @@
     <!-- 後台設定與匯入區塊 -->
     <div class="no-print max-w-7xl mx-auto p-4 space-y-4">
         
-        <!-- 1. 外接專案 ID 設定面板 -->
+        <!-- 1. 外接專案 ID 設定面板 (預設為空白) -->
         <div class="bg-slate-800 text-white rounded-xl p-4 shadow-md">
             <div class="flex justify-between items-center mb-3">
                 <h2 class="font-bold text-sm text-slate-200 flex items-center gap-2">
@@ -156,12 +156,12 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 <div>
                     <label class="block text-slate-300 mb-1">1. 學生名冊試算表網址/ID (自動寫入標題列與 A2:E)</label>
-                    <input type="text" id="cfgSheetId" autocomplete="off" placeholder="試算表 ID 或 完整網址" 
+                    <input type="text" id="cfgSheetId" autocomplete="off" placeholder="請貼上學生名冊試算表網址或 ID" 
                            class="w-full bg-slate-700 border border-slate-600 rounded px-2.5 py-1.5 text-white font-mono placeholder-slate-400 focus:ring-1 focus:ring-blue-400">
                 </div>
                 <div>
                     <label class="block text-slate-300 mb-1">2. 學生照片資料夾網址/ID (存入 姓名.jpg)</label>
-                    <input type="text" id="cfgPhotoFolderId" autocomplete="off" placeholder="照片資料夾 ID 或 完整網址" 
+                    <input type="text" id="cfgPhotoFolderId" autocomplete="off" placeholder="請貼上照片資料夾網址或 ID (無照片可留空)" 
                            class="w-full bg-slate-700 border border-slate-600 rounded px-2.5 py-1.5 text-white font-mono placeholder-slate-400 focus:ring-1 focus:ring-blue-400">
                 </div>
                 <div>
@@ -172,7 +172,7 @@
             </div>
         </div>
 
-        <!-- 2. Excel 學生照片與名冊一鍵擷取上傳區塊 -->
+        <!-- 2. Excel 學生照片與名冊一鍵擷取上傳區塊 (新增「僅匯入名冊」選項) -->
         <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4 shadow-sm">
             <div class="flex flex-wrap justify-between items-center mb-2.5 gap-2">
                 <div>
@@ -181,28 +181,36 @@
                     </h2>
                     <p class="text-xs text-blue-700">自動提取 Excel 儲存格相片命名為「姓名.jpg」，自動補齊標題列並將 B2:F 名冊寫入 Google 試算表 A2:E</p>
                 </div>
+
+                <!-- 選擇模式：勾選僅匯入名冊 -->
+                <div>
+                    <label class="flex items-center gap-1.5 cursor-pointer bg-white px-3 py-1 rounded-lg border border-blue-300 shadow-sm text-xs font-bold text-blue-900 hover:bg-blue-50 transition">
+                        <input type="checkbox" id="rosterOnlyCheckbox" class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500" onchange="toggleRosterOnlyMode()">
+                        <span>📄 僅匯入「學生名冊」(不需存入照片)</span>
+                    </label>
+                </div>
             </div>
 
             <!-- 上傳拖曳區 -->
             <div id="dropZone" class="border-2 border-dashed border-blue-400 hover:border-blue-600 bg-white/80 hover:bg-white rounded-lg p-5 flex flex-col items-center justify-center cursor-pointer transition" onclick="document.getElementById('excelFileInput').click()">
                 <span class="text-3xl mb-1">📥</span>
                 <span class="text-xs font-bold text-blue-800">點此選取 Excel 檔案 (.xlsx) 或拖曳至此</span>
-                <span class="text-[11px] text-gray-500 mt-0.5">自動完成相片配對與名冊擷取</span>
+                <span id="dropZoneHint" class="text-[11px] text-gray-500 mt-0.5">預設：自動擷取儲存格相片並配對 B2:F 名冊</span>
                 <input type="file" id="excelFileInput" accept=".xlsx" class="hidden" onchange="handleExcelUpload(event)">
             </div>
 
             <!-- 解析完成操作列 -->
             <div id="excelResultPanel" class="hidden mt-3 space-y-3">
                 <div class="flex flex-wrap justify-between items-center bg-white p-3 rounded-lg border border-blue-200 gap-2">
-                    <div class="text-xs text-gray-700">
+                    <div id="parsedSummaryText" class="text-xs text-gray-700">
                         🎉 解析完成：已擷取 <span id="parsedPhotoCount" class="font-bold text-emerald-600 text-sm">0</span> 張照片，<span id="parsedRosterCount" class="font-bold text-blue-600 text-sm">0</span> 筆學生名冊！
                     </div>
                     <div class="flex items-center gap-2">
-                        <button onclick="downloadParsedZip()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded shadow transition">
+                        <button id="zipDownloadBtn" onclick="downloadParsedZip()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded shadow transition">
                             📦 下載照片 ZIP
                         </button>
                         <button id="cloudUploadBtn" onclick="uploadExcelDataToCloud()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-1.5 rounded shadow transition flex items-center gap-1">
-                            ☁️ 一鍵寫入試算表並上傳照片
+                            ☁️ 一鍵寫入試算表並上傳
                         </button>
                     </div>
                 </div>
@@ -229,7 +237,7 @@
                 </span>
             </div>
             <div id="syncDetail" class="text-gray-500 text-[11px]">
-                點擊「同步雲端名冊與照片」按鈕以更新資料
+                請在上方輸入試算表 ID，或點擊「同步雲端名冊與照片」
             </div>
         </div>
 
@@ -359,9 +367,7 @@
         // 固定的 GAS 部署網址
         const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwdufWS2oXLtcI0dFQNyHXIVYMCHlgffVYM36tWYyRoULz2jQocnSivackm-BHaDJ13/exec';
         
-        // 預設 ID 與設定
-        const DEFAULT_SHEET_ID = '12ac9AzjCBFU730acEInsBJhPLw8sk0tmYge2QOnpDyw';
-        const DEFAULT_PHOTO_FOLDER = '1AlwaUa9NHPqU4Lw7ysKAHTlU26VIN7pd';
+        // 預設公用印章與學校名稱 (試算表與照片資料夾預設為空白)
         const DEFAULT_SEAL_FOLDER = '1YtQhIjcf6_FzDYjO5wvG6o0POGisKvvt';
         const DEFAULT_SCHOOL_NAME = '臺東縣立東海國民小學在學證明書';
 
@@ -382,9 +388,9 @@
             }
             document.getElementById('schoolName').value = savedSchoolName;
 
-            // 讀取其他設定
-            document.getElementById('cfgSheetId').value = localStorage.getItem('cfgSheetId') || DEFAULT_SHEET_ID;
-            document.getElementById('cfgPhotoFolderId').value = localStorage.getItem('cfgPhotoFolderId') || DEFAULT_PHOTO_FOLDER;
+            // 讀取設定 (試算表與照片資料夾 ID 預設保持為空白)
+            document.getElementById('cfgSheetId').value = localStorage.getItem('cfgSheetId') || '';
+            document.getElementById('cfgPhotoFolderId').value = localStorage.getItem('cfgPhotoFolderId') || '';
             document.getElementById('cfgSealFolderId').value = localStorage.getItem('cfgSealFolderId') || DEFAULT_SEAL_FOLDER;
 
             // 預設發證日期
@@ -398,7 +404,17 @@
             initDropZone();
 
             loadSampleData();
-            fetchCloudData();
+
+            // 若已有儲存試算表 ID 則自動同步
+            if (document.getElementById('cfgSheetId').value.trim()) {
+                fetchCloudData();
+            } else {
+                const statusEl = document.getElementById('syncStatus');
+                const syncDetail = document.getElementById('syncDetail');
+                statusEl.innerText = "💡 系統就緒 (請設定試算表)";
+                statusEl.className = "bg-blue-100 text-blue-700 font-semibold px-2 py-0.5 rounded border border-blue-300";
+                syncDetail.innerText = "請在上方輸入學生名冊試算表網址/ID，或直接透過 Excel 匯入";
+            }
         });
 
         function saveConfig() {
@@ -406,6 +422,19 @@
             localStorage.setItem('cfgPhotoFolderId', document.getElementById('cfgPhotoFolderId').value.trim());
             localStorage.setItem('cfgSealFolderId', document.getElementById('cfgSealFolderId').value.trim());
             localStorage.setItem('cfgSchoolName', document.getElementById('schoolName').value.trim());
+        }
+
+        function toggleRosterOnlyMode() {
+            const isRosterOnly = document.getElementById('rosterOnlyCheckbox').checked;
+            const hint = document.getElementById('dropZoneHint');
+            const zipBtn = document.getElementById('zipDownloadBtn');
+            if (isRosterOnly) {
+                hint.innerText = "📄 已開啟「僅匯入學生名冊」模式：將跳過相片擷取，僅讀取 B2:F 名冊";
+                zipBtn.classList.add('hidden');
+            } else {
+                hint.innerText = "預設：自動擷取儲存格相片並配對 B2:F 名冊";
+                zipBtn.classList.remove('hidden');
+            }
         }
 
         // ================= 拖曳與 Excel 深度解析核心 =================
@@ -434,6 +463,7 @@
             parsedExtractedStudents = [];
             parsedRosterRows = [];
 
+            const isRosterOnly = document.getElementById('rosterOnlyCheckbox').checked;
             const resultPanel = document.getElementById('excelResultPanel');
             resultPanel.classList.remove('hidden');
             document.getElementById('uploadStatusBox').classList.add('hidden');
@@ -475,90 +505,99 @@
                     parsedRosterRows.push([name, idCard, bday, grade, seatNo]);
                 }
 
-                // 2. 使用 JSZip 解壓縮 Excel 內部媒體檔案
-                const zip = await JSZip.loadAsync(file);
-                const mediaFiles = {};
-                for (const path in zip.files) {
-                    if (path.startsWith('xl/media/') && !zip.files[path].dir) {
-                        mediaFiles[path] = zip.files[path];
-                    }
-                }
-
-                // 3. 解析關聯檔 rels
-                const relsMap = {};
-                for (const path in zip.files) {
-                    if (path.includes('_rels') && path.endsWith('.rels')) {
-                        const xmlStr = await zip.files[path].async('text');
-                        const parser = new DOMParser();
-                        const doc = parser.parseFromString(xmlStr, 'application/xml');
-                        const rels = doc.getElementsByTagName('Relationship');
-                        for (let i = 0; i < rels.length; i++) {
-                            const id = rels[i].getAttribute('Id');
-                            let target = rels[i].getAttribute('Target');
-                            target = target.replace('../', 'xl/');
-                            if (!target.startsWith('xl/')) target = 'xl/' + target;
-                            relsMap[id] = target;
+                // 2. 若未勾選「僅匯入名冊」，才進行相片解構
+                if (!isRosterOnly) {
+                    const zip = await JSZip.loadAsync(file);
+                    const mediaFiles = {};
+                    for (const path in zip.files) {
+                        if (path.startsWith('xl/media/') && !zip.files[path].dir) {
+                            mediaFiles[path] = zip.files[path];
                         }
                     }
-                }
 
-                // 4. 解析圖片在各 Row 的分佈
-                const rowToImageBlobMap = {};
-                for (const path in zip.files) {
-                    if ((path.includes('drawings/drawing') || path.includes('cellimages')) && path.endsWith('.xml')) {
-                        const xmlStr = await zip.files[path].async('text');
-                        const parser = new DOMParser();
-                        const doc = parser.parseFromString(xmlStr, 'application/xml');
-                        const anchors = [...doc.getElementsByTagName('xdr:twoCellAnchor'), ...doc.getElementsByTagName('xdr:oneCellAnchor'), ...doc.getElementsByTagName('etc:cellImage'), ...doc.getElementsByTagName('cellImage')];
+                    // 解析關聯檔 rels
+                    const relsMap = {};
+                    for (const path in zip.files) {
+                        if (path.includes('_rels') && path.endsWith('.rels')) {
+                            const xmlStr = await zip.files[path].async('text');
+                            const parser = new DOMParser();
+                            const doc = parser.parseFromString(xmlStr, 'application/xml');
+                            const rels = doc.getElementsByTagName('Relationship');
+                            for (let i = 0; i < rels.length; i++) {
+                                const id = rels[i].getAttribute('Id');
+                                let target = rels[i].getAttribute('Target');
+                                target = target.replace('../', 'xl/');
+                                if (!target.startsWith('xl/')) target = 'xl/' + target;
+                                relsMap[id] = target;
+                            }
+                        }
+                    }
 
-                        for (let i = 0; i < anchors.length; i++) {
-                            const anchor = anchors[i];
-                            const fromRowElem = anchor.getElementsByTagName('xdr:row')[0] || anchor.getElementsByTagName('row')[0];
-                            const blipElem = anchor.getElementsByTagName('a:blip')[0] || anchor.getElementsByTagName('blip')[0];
+                    // 解析圖片在各 Row 的分佈
+                    const rowToImageBlobMap = {};
+                    for (const path in zip.files) {
+                        if ((path.includes('drawings/drawing') || path.includes('cellimages')) && path.endsWith('.xml')) {
+                            const xmlStr = await zip.files[path].async('text');
+                            const parser = new DOMParser();
+                            const doc = parser.parseFromString(xmlStr, 'application/xml');
+                            const anchors = [...doc.getElementsByTagName('xdr:twoCellAnchor'), ...doc.getElementsByTagName('xdr:oneCellAnchor'), ...doc.getElementsByTagName('etc:cellImage'), ...doc.getElementsByTagName('cellImage')];
 
-                            if (fromRowElem && blipElem) {
-                                const row0Based = parseInt(fromRowElem.textContent, 10);
-                                const actualRow = row0Based + 1;
-                                const rId = blipElem.getAttribute('r:embed') || blipElem.getAttribute('r:link');
-                                const mediaPath = relsMap[rId];
-                                if (mediaPath && mediaFiles[mediaPath]) {
-                                    rowToImageBlobMap[actualRow] = await mediaFiles[mediaPath].async('blob');
+                            for (let i = 0; i < anchors.length; i++) {
+                                const anchor = anchors[i];
+                                const fromRowElem = anchor.getElementsByTagName('xdr:row')[0] || anchor.getElementsByTagName('row')[0];
+                                const blipElem = anchor.getElementsByTagName('a:blip')[0] || anchor.getElementsByTagName('blip')[0];
+
+                                if (fromRowElem && blipElem) {
+                                    const row0Based = parseInt(fromRowElem.textContent, 10);
+                                    const actualRow = row0Based + 1;
+                                    const rId = blipElem.getAttribute('r:embed') || blipElem.getAttribute('r:link');
+                                    const mediaPath = relsMap[rId];
+                                    if (mediaPath && mediaFiles[mediaPath]) {
+                                        rowToImageBlobMap[actualRow] = await mediaFiles[mediaPath].async('blob');
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                // 5. 排序圖片 media 序列做備用配對
-                const mediaPaths = Object.keys(mediaFiles).sort((a, b) => {
-                    const numA = parseInt(a.replace(/\D/g, ''), 10) || 0;
-                    const numB = parseInt(b.replace(/\D/g, ''), 10) || 0;
-                    return numA - numB;
-                });
+                    // 排序圖片 media 序列做備用配對
+                    const mediaPaths = Object.keys(mediaFiles).sort((a, b) => {
+                        const numA = parseInt(a.replace(/\D/g, ''), 10) || 0;
+                        const numB = parseInt(b.replace(/\D/g, ''), 10) || 0;
+                        return numA - numB;
+                    });
 
-                for (let i = 0; i < studentMetaList.length; i++) {
-                    const meta = studentMetaList[i];
-                    let imgBlob = rowToImageBlobMap[meta.rowIdx];
+                    for (let i = 0; i < studentMetaList.length; i++) {
+                        const meta = studentMetaList[i];
+                        let imgBlob = rowToImageBlobMap[meta.rowIdx];
 
-                    if (!imgBlob && mediaPaths[i]) {
-                        imgBlob = await mediaFiles[mediaPaths[i]].async('blob');
-                    }
+                        if (!imgBlob && mediaPaths[i]) {
+                            imgBlob = await mediaFiles[mediaPaths[i]].async('blob');
+                        }
 
-                    if (imgBlob) {
-                        const base64 = await blobToBase64(imgBlob);
-                        parsedExtractedStudents.push({
-                            name: meta.name,
-                            fileName: `${meta.name}.jpg`,
-                            blob: imgBlob,
-                            base64: base64
-                        });
+                        if (imgBlob) {
+                            const base64 = await blobToBase64(imgBlob);
+                            parsedExtractedStudents.push({
+                                name: meta.name,
+                                fileName: `${meta.name}.jpg`,
+                                blob: imgBlob,
+                                base64: base64
+                            });
+                        }
                     }
                 }
 
                 document.getElementById('parsedPhotoCount').innerText = parsedExtractedStudents.length;
                 document.getElementById('parsedRosterCount').innerText = parsedRosterRows.length;
 
-                alert(`🎉 成功解析！共讀取 ${parsedRosterRows.length} 位學生名冊與 ${parsedExtractedStudents.length} 張學生照片。\n請點擊「一鍵寫入試算表並上傳照片」同步至雲端。`);
+                const summaryEl = document.getElementById('parsedSummaryText');
+                if (isRosterOnly) {
+                    summaryEl.innerHTML = `🎉 解析完成：已讀取 <span class="font-bold text-blue-600 text-sm">${parsedRosterRows.length}</span> 筆學生名冊！<span class="text-gray-500">(模式：僅名冊，不處理照片)</span>`;
+                    alert(`🎉 成功解析！共讀取 ${parsedRosterRows.length} 位學生名冊。\n請點擊「一鍵寫入試算表並上傳」同步至雲端。`);
+                } else {
+                    summaryEl.innerHTML = `🎉 解析完成：已擷取 <span id="parsedPhotoCount" class="font-bold text-emerald-600 text-sm">${parsedExtractedStudents.length}</span> 張照片，<span id="parsedRosterCount" class="font-bold text-blue-600 text-sm">${parsedRosterRows.length}</span> 筆學生名冊！`;
+                    alert(`🎉 成功解析！共讀取 ${parsedRosterRows.length} 位學生名冊與 ${parsedExtractedStudents.length} 張學生照片。\n請點擊「一鍵寫入試算表並上傳」同步至雲端。`);
+                }
 
             } catch (err) {
                 console.error("Excel 解析錯誤:", err);
@@ -585,9 +624,9 @@
             document.body.removeChild(a);
         }
 
-        // 一鍵寫入雲端試算表 (包含標題列與 A2:E) 並上傳學生照片至 Drive
+        // 一鍵寫入雲端試算表並上傳相片
         async function uploadExcelDataToCloud() {
-            if (parsedRosterRows.length === 0 && parsedExtractedStudents.length === 0) {
+            if (parsedRosterRows.length === 0) {
                 alert("請先上傳並解析 Excel 檔案！");
                 return;
             }
@@ -595,6 +634,22 @@
             saveConfig();
             const sheetId = document.getElementById('cfgSheetId').value.trim();
             const photoFolderId = document.getElementById('cfgPhotoFolderId').value.trim();
+            const isRosterOnly = document.getElementById('rosterOnlyCheckbox').checked;
+
+            if (!sheetId) {
+                alert("請先在上方「1. 學生名冊試算表網址/ID」輸入目標 Google 試算表 ID！");
+                document.getElementById('cfgSheetId').focus();
+                return;
+            }
+
+            // 若要上傳相片但未填寫照片資料夾 ID，予以提醒
+            if (!isRosterOnly && parsedExtractedStudents.length > 0 && !photoFolderId) {
+                const proceed = confirm("尚未輸入「學生照片資料夾網址/ID」，是否僅寫入學生名冊？\n\n(若要上傳照片，請點「取消」並先在上方填入照片資料夾 ID)");
+                if (!proceed) {
+                    document.getElementById('cfgPhotoFolderId').focus();
+                    return;
+                }
+            }
 
             const cloudUploadBtn = document.getElementById('cloudUploadBtn');
             const statusBox = document.getElementById('uploadStatusBox');
@@ -604,16 +659,16 @@
 
             cloudUploadBtn.disabled = true;
             statusBox.classList.remove('hidden');
-            statusText.innerText = "⏳ 正在自動產生標題列、傳輸名冊 (A2:E) 與照片至 Google 雲端...";
+            statusText.innerText = "⏳ 正在自動產生標題列、傳輸名冊 (A2:E)...";
             progressBar.style.width = '30%';
             progressText.innerText = '30%';
 
             try {
                 const payload = {
                     spreadsheetId: sheetId,
-                    photoFolderId: photoFolderId,
+                    photoFolderId: isRosterOnly ? '' : photoFolderId,
                     roster: parsedRosterRows,
-                    files: parsedExtractedStudents.map(st => ({
+                    files: isRosterOnly ? [] : parsedExtractedStudents.map(st => ({
                         name: st.fileName,
                         base64: st.base64
                     }))
@@ -632,9 +687,14 @@
                 if (result.status === 'success') {
                     progressBar.style.width = '100%';
                     progressText.innerText = '100%';
-                    statusText.innerText = `🎉 成功！已建立標題列，名冊已寫入 (${result.rosterCount} 筆)，照片已上傳 (${result.photoCount} 張)！`;
-
-                    alert(`🎉 雲端同步完成！\n1. 已自動填上試算表標題列 (姓名、身分證字號、生日(西元)、班級、座號)\n2. 已成功寫入 ${result.rosterCount} 筆學生名冊至 A2:E\n3. 已成功上傳 ${result.photoCount} 張學生相片至雲端資料夾！`);
+                    
+                    if (isRosterOnly || result.photoCount === 0) {
+                        statusText.innerText = `🎉 成功！已建立標題列，名冊已寫入 (${result.rosterCount} 筆)！`;
+                        alert(`🎉 雲端同步完成！\n1. 已自動填上試算表標題列 (姓名、身分證字號、生日(西元)、班級、座號)\n2. 已成功寫入 ${result.rosterCount} 筆學生名冊至 A2:E！`);
+                    } else {
+                        statusText.innerText = `🎉 成功！已建立標題列，名冊已寫入 (${result.rosterCount} 筆)，照片已上傳 (${result.photoCount} 張)！`;
+                        alert(`🎉 雲端同步完成！\n1. 已自動填上試算表標題列 (姓名、身分證字號、生日(西元)、班級、座號)\n2. 已成功寫入 ${result.rosterCount} 筆學生名冊至 A2:E\n3. 已成功上傳 ${result.photoCount} 張學生相片至雲端資料夾！`);
+                    }
 
                     // 自動觸發重新抓取最新資料
                     fetchCloudData();
@@ -678,6 +738,13 @@
             const statusEl = document.getElementById('syncStatus');
             const syncBtn = document.getElementById('syncBtn');
             const syncDetail = document.getElementById('syncDetail');
+
+            if (!sheetId) {
+                statusEl.innerText = "💡 請輸入試算表 ID";
+                statusEl.className = "bg-blue-100 text-blue-700 font-semibold px-2 py-0.5 rounded border border-blue-300";
+                syncDetail.innerText = "請在上方輸入學生名冊試算表網址/ID 後再點擊同步";
+                return;
+            }
             
             statusEl.innerText = "⏳ 正在自雲端載入資料...";
             statusEl.className = "bg-yellow-100 text-yellow-700 font-semibold px-2 py-0.5 rounded border border-yellow-300";
@@ -686,7 +753,7 @@
 
             try {
                 const url = new URL(gasUrl);
-                if (sheetId) url.searchParams.append('spreadsheetId', sheetId);
+                url.searchParams.append('spreadsheetId', sheetId);
                 if (photoFolderId) url.searchParams.append('photoFolderId', photoFolderId);
                 if (sealFolderId) url.searchParams.append('sealFolderId', sealFolderId);
 
